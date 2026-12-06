@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>RepõeFácil — Controle de Estoque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root {
+    --bg:        #F0F2F5;
+    --surface:   #FFFFFF;
+    --border:    #E2E6EC;
+    --text:      #1A1D23;
+    --muted:     #6B7280;
+    --accent:    #2563EB;
+    --accent-lt: #EFF4FF;
+
+    --ok:        #16A34A;
+    --ok-bg:     #F0FDF4;
+    --ok-border: #BBF7D0;
+
+    --warn:      #D97706;
+    --warn-bg:   #FFFBEB;
+    --warn-border:#FDE68A;
+
+    --crit:      #DC2626;
+    --crit-bg:   #FEF2F2;
+    --crit-border:#FECACA;
+
+    --radius:    10px;
+    --shadow:    0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* ── HEADER ────────────────────────────────── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+  }
+  .header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    gap: 12px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo span { color: var(--accent); }
+
+  /* ── MAIN ───────────────────────────────────── */
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 20px 0;
+  }
+
+  /* ── STATS BAR ─────────────────────────────── */
+  .stats-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    flex: 1;
+    min-width: 120px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    box-shadow: var(--shadow);
+  }
+  .stat-card .value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1;
+  }
+  .stat-card .label {
+    font-size: .75rem;
+    color: var(--muted);
+    margin-top: 4px;
+    font-weight: 500;
+  }
+  .stat-card.ok  .value { color: var(--ok); }
+  .stat-card.warn .value { color: var(--warn); }
+  .stat-card.crit .value { color: var(--crit); }
+
+  /* ── TOOLBAR ────────────────────────────────── */
+  .toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .search-wrap {
+    flex: 1;
+    min-width: 180px;
+    position: relative;
+  }
+  .search-wrap svg {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none;
+  }
+  .search-input {
+    width: 100%;
+    padding: 9px 12px 9px 34px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: .875rem;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 16px;
+    border-radius: var(--radius);
+    font-size: .875rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    transition: opacity .15s, background .15s;
+  }
+  .btn:hover { opacity: .88; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-warn    { background: var(--crit); color: #fff; }
+  .btn-sm {
+    padding: 5px 10px;
+    font-size: .8rem;
+    border-radius: 7px;
+  }
+  .btn-ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  /* ── TABLE ──────────────────────────────────── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  thead th {
+    font-size: .72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--muted);
+    padding: 11px 16px;
+    text-align: left;
+    background: #FAFBFC;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #FAFBFC; }
+  tbody td {
+    padding: 13px 16px;
+    font-size: .875rem;
+    vertical-align: middle;
+  }
+
+  .prod-name {
+    font-weight: 600;
+    font-size: .9rem;
+  }
+
+  .qty-mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: .95rem;
+  }
+
+  /* ── STATUS BADGE ───────────────────────────── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge.ok   { background: var(--ok-bg);   color: var(--ok);   border: 1px solid var(--ok-border); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
+  .badge.crit { background: var(--crit-bg); color: var(--crit); border: 1px solid var(--crit-border); }
+
+  /* ── QTY CONTROLS ───────────────────────────── */
+  .qty-ctrl {
+    display: inline-flex; align-items: center; gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .qty-ctrl button {
+    width: 30px; height: 30px;
+    background: none; border: none; cursor: pointer;
+    font-size: 1.1rem; font-weight: 700;
+    color: var(--text);
+    transition: background .1s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .qty-ctrl button:hover { background: var(--bg); }
+  .qty-ctrl .qty-val {
+    padding: 0 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: .9rem;
+    min-width: 36px;
+    text-align: center;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    line-height: 30px;
+  }
+
+  /* avisar btn inline */
+  .btn-avisar {
+    background: var(--crit-bg);
+    color: var(--crit);
+    border: 1px solid var(--crit-border);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: .78rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .15s;
+  }
+  .btn-avisar:hover { background: var(--crit-border); }
+
+  /* ── EMPTY STATE ────────────────────────────── */
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+  .empty-state p { margin-top: 8px; font-size: .9rem; }
+
+  /* ── MODAL BACKDROP ─────────────────────────── */
+  .modal-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.45);
+    backdrop-filter: blur(2px);
+    z-index: 100;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.2);
+    width: 100%;
+    max-width: 480px;
+    overflow: hidden;
+    animation: modalIn .2s ease;
+  }
+  @keyframes modalIn {
+    from { transform: translateY(12px) scale(.97); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+  }
+
+  .modal-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-title {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .modal-close {
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-size: 1.3rem; line-height: 1;
+    padding: 2px 6px; border-radius: 6px;
+    transition: background .1s;
+  }
+  .modal-close:hover { background: var(--bg); color: var(--text); }
+
+  .modal-body { padding: 20px 24px; }
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 10px; justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  /* ── ALERT MODAL ────────────────────────────── */
+  .alert-box {
+    background: var(--crit-bg);
+    border: 1px solid var(--crit-border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: .875rem;
+    white-space: pre-line;
+    line-height: 1.6;
+    color: var(--text);
+    max-height: 200px;
+    overflow-y: auto;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .alert-hint {
+    margin-top: 12px;
+    font-size: .78rem;
+    color: var(--muted);
+  }
+  .alert-actions {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .btn-copy, .btn-wa, .btn-mail {
+    flex: 1; min-width: 120px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: .82rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: opacity .15s;
+  }
+  .btn-copy { background: var(--bg); border: 1px solid var(--border); color: var(--text); }
+  .btn-wa   { background: #25D366; color: #fff; text-decoration: none; }
+  .btn-mail { background: var(--accent); color: #fff; text-decoration: none; }
+  .btn-copy:hover, .btn-wa:hover, .btn-mail:hover { opacity: .85; }
+  .copied-hint {
+    font-size: .75rem; color: var(--ok);
+    display: none; margin-left: 4px;
+  }
+
+  /* ── EDIT / DELETE ──────────────────────────── */
+  .btn-edit {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 28px; height: 28px;
+    border-radius: 7px;
+    font-size: .85rem;
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background .1s, color .1s, border-color .1s;
+  }
+  .btn-edit:hover { background: var(--bg); color: var(--text); border-color: #c0c8d4; }
+
+  .btn-delete-confirm {
+    background: var(--crit-bg);
+    color: var(--crit);
+    border: 1px solid var(--crit-border);
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-size: .875rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .btn-delete-confirm:hover { background: var(--crit-border); }
+
+  /* ── FORM MODAL ─────────────────────────────── */
+  .form-field { margin-bottom: 16px; }
+  .form-label {
+    display: block;
+    font-size: .8rem;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--muted);
+  }
+  .form-input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: .9rem;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color .15s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .form-field { flex: 1; }
+
+  .form-err {
+    font-size: .78rem; color: var(--crit);
+    margin-top: 4px; display: none;
+  }
+
+  /* ── TOAST ──────────────────────────────────── */
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #1A1D23;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: .82rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,.25);
+    z-index: 999;
+    opacity: 0;
+    transition: opacity .2s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── RESPONSIVE ─────────────────────────────── */
+  .col-min, .col-actions { white-space: nowrap; }
+
+  @media (max-width: 600px) {
+    .header-inner { gap: 8px; }
+    .col-min { display: none; }
+    thead th:nth-child(5) { display: none; }
+    tbody td:nth-child(5) { display: none; }
+    main { padding: 16px 12px 0; }
+    .stats-bar { gap: 8px; }
+    .stat-card { padding: 12px 14px; }
+    .stat-card .value { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="#" class="logo">
+      <div class="logo-icon">📦</div>
+      Repõe<span>Fácil</span>
+    </a>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-warn btn-sm" id="btnAvisar">⚠️ Avisar Responsável</button>
+      <button class="btn btn-primary btn-sm" id="btnNovoItem">+ Novo item</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Stats -->
+  <div class="stats-bar" id="statsBar">
+    <div class="stat-card ok"><div class="value" id="statOk">0</div><div class="label">OK</div></div>
+    <div class="stat-card warn"><div class="value" id="statWarn">0</div><div class="label">Atenção</div></div>
+    <div class="stat-card crit"><div class="value" id="statCrit">0</div><div class="label">Crítico</div></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="search-input" type="text" id="searchInput" placeholder="Buscar produto…">
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Produto</th>
+          <th>Quantidade</th>
+          <th class="col-min">Mínimo</th>
+          <th>Status</th>
+          <th class="col-actions">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div style="font-size:2rem;">📭</div>
+      <p>Nenhum produto encontrado.</p>
+    </div>
+  </div>
+
+</main>
+
+<!-- ── MODAL ALERTA ───────────────────────────── -->
+<div class="modal-backdrop" id="modalAlerta">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">⚠️ Alerta de Reposição</span>
+      <button class="modal-close" data-close="modalAlerta">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert-box" id="alertText"></div>
+      <p class="alert-hint">Copie o texto ou envie diretamente pelo WhatsApp / e-mail.</p>
+
+
+      <div class="alert-actions">
+        <button class="btn-copy" id="btnCopiar">📋 Copiar <span class="copied-hint" id="copiedHint">Copiado!</span></button>
+        <a class="btn-wa"   id="btnWA"   href="#" target="_blank" rel="noopener">💬 WhatsApp</a>
+        <a class="btn-mail" id="btnMail" href="#">✉️ E-mail</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL NOVO ITEM ────────────────────────── -->
+<div class="modal-backdrop" id="modalNovo">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Cadastrar novo item</span>
+      <button class="modal-close" data-close="modalNovo">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-field">
+        <label class="form-label" for="fNome">Nome do produto</label>
+        <input class="form-input" type="text" id="fNome" placeholder="ex.: Papel A4 500 fls">
+        <span class="form-err" id="errNome">Informe o nome do produto.</span>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label" for="fQty">Quantidade atual</label>
+          <input class="form-input" type="number" id="fQty" placeholder="0" min="0">
+          <span class="form-err" id="errQty">Valor inválido.</span>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="fMin">Estoque mínimo</label>
+          <input class="form-input" type="number" id="fMin" placeholder="0" min="0">
+          <span class="form-err" id="errMin">Valor inválido.</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" data-close="modalNovo">Cancelar</button>
+      <button class="btn btn-primary" id="btnSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL EDITAR ─────────────────────────────── -->
+<div class="modal-backdrop" id="modalEditar">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">✏️ Editar item</span>
+      <button class="modal-close" data-close="modalEditar">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="eId">
+      <div class="form-field">
+        <label class="form-label" for="eNome">Nome do produto</label>
+        <input class="form-input" type="text" id="eNome" placeholder="ex.: Papel A4 500 fls">
+        <span class="form-err" id="eErrNome">Informe o nome do produto.</span>
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label class="form-label" for="eQty">Quantidade atual</label>
+          <input class="form-input" type="number" id="eQty" placeholder="0" min="0">
+          <span class="form-err" id="eErrQty">Valor inválido.</span>
+        </div>
+        <div class="form-field">
+          <label class="form-label" for="eMin">Estoque mínimo</label>
+          <input class="form-input" type="number" id="eMin" placeholder="0" min="0">
+          <span class="form-err" id="eErrMin">Valor inválido.</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <!-- estado normal -->
+      <div id="footerNormal" style="display:flex;justify-content:space-between;width:100%;gap:8px;flex-wrap:wrap;">
+        <button class="btn-delete-confirm" id="btnExcluir">🗑 Excluir item</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost" data-close="modalEditar">Cancelar</button>
+          <button class="btn btn-primary" id="btnSalvarEdicao">Salvar</button>
+        </div>
+      </div>
+      <!-- estado de confirmação -->
+      <div id="footerConfirm" style="display:none;width:100%;">
+        <div style="background:var(--crit-bg);border:1px solid var(--crit-border);border-radius:8px;padding:12px 14px;font-size:.85rem;color:var(--crit);font-weight:600;margin-bottom:12px;">
+          Tem certeza? Essa ação não pode ser desfeita.
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn btn-ghost" id="btnCancelarExclusao">Não, manter</button>
+          <button class="btn-delete-confirm" id="btnConfirmarExclusao">Sim, excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DADOS INICIAIS ──────────────────────────────────────────────────
+const SEED = [
+  { id: 1, nome: 'Papel A4 (resma)',        qty: 12, min: 10 },
+  { id: 2, nome: 'Caneta esferográfica',    qty:  3, min:  5 },
+  { id: 3, nome: 'Toner HP LaserJet',       qty:  0, min:  2 },
+  { id: 4, nome: 'Pasta arquivo morto',     qty:  8, min:  5 },
+  { id: 5, nome: 'Álcool gel 70% (500ml)', qty:  1, min:  4 },
+];
+
+function loadData() {
+  const raw = localStorage.getItem('repoefacil_v1');
+  if (raw) return JSON.parse(raw);
+  localStorage.setItem('repoefacil_v1', JSON.stringify(SEED));
+  return SEED;
+}
+function saveData(items) {
+  localStorage.setItem('repoefacil_v1', JSON.stringify(items));
+}
+
+let items = loadData();
+let searchQ = '';
+
+// ── STATUS ───────────────────────────────────────────────────────────
+function getStatus(item) {
+  if (item.qty <= 0)              return 'crit';
+  if (item.qty <= item.min)       return 'warn';
+  return 'ok';
+}
+function badgeHTML(status) {
+  const map = { ok: ['🟢', 'OK'], warn: ['🟡', 'Atenção'], crit: ['🔴', 'Crítico'] };
+  const [ico, lbl] = map[status];
+  return `<span class="badge ${status}">${ico} ${lbl}</span>`;
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────
+function render() {
+  const q = searchQ.trim().toLowerCase();
+  const filtered = items.filter(i => i.nome.toLowerCase().includes(q));
+
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = '';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = filtered.map(item => {
+      const st = getStatus(item);
+      return `
+      <tr data-id="${item.id}">
+        <td><span class="prod-name">${escHtml(item.nome)}</span></td>
+        <td><span class="qty-mono">${item.qty}</span></td>
+        <td class="col-min"><span class="qty-mono" style="color:var(--muted)">${item.min}</span></td>
+        <td>${badgeHTML(st)}</td>
+        <td class="col-actions" style="white-space:nowrap;">
+          <div style="display:inline-flex;align-items:center;gap:8px;">
+            <div class="qty-ctrl">
+              <button onclick="changeQty(${item.id},-1)" title="Retirar">−</button>
+              <span class="qty-val">${item.qty}</span>
+              <button onclick="changeQty(${item.id},+1)" title="Adicionar">+</button>
+            </div>
+            ${st !== 'ok' ? `<button class="btn-avisar" onclick="openAlerta(${item.id})">Avisar</button>` : ''}
+            <button class="btn-edit" onclick="openEditar(${item.id})" title="Editar item">✏️</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  // stats
+  const ok   = items.filter(i => getStatus(i) === 'ok').length;
+  const warn = items.filter(i => getStatus(i) === 'warn').length;
+  const crit = items.filter(i => getStatus(i) === 'crit').length;
+  document.getElementById('statOk').textContent   = ok;
+  document.getElementById('statWarn').textContent = warn;
+  document.getElementById('statCrit').textContent = crit;
+
+  // header warn button
+  const needAlert = warn + crit;
+  document.getElementById('btnAvisar').style.display = needAlert ? '' : 'none';
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── CONTROLES DE QUANTIDADE ──────────────────────────────────────────
+function changeQty(id, delta) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  item.qty = Math.max(0, item.qty + delta);
+  saveData(items);
+  render();
+  showToast(delta > 0 ? `+1 adicionado em ${item.nome}` : `-1 retirado de ${item.nome}`);
+}
+
+// ── ALERTA ───────────────────────────────────────────────────────────
+let alertItems = [];
+
+function buildAlertText(targets) {
+  const linhas = targets.map(i => {
+    const estado = getStatus(i) === 'crit'
+      ? `CRÍTICO — estoque zerado (mínimo: ${i.min} unid.)`
+      : `Atenção — ${i.qty} unid. disponível (mínimo: ${i.min} unid.)`;
+    return `• ITEM: ${i.nome} | ESTADO: ${estado}`;
+  });
+  return `Olá! Os itens abaixo precisam de reposição urgente:\n\n${linhas.join('\n')}\n\nPor favor, providenciar o quanto antes. Obrigado!`;
+}
+
+function openAlerta(id) {
+  // se passou um id específico, mostra só ele; senão, todos críticos/atenção
+  alertItems = id
+    ? items.filter(i => i.id === id)
+    : items.filter(i => getStatus(i) !== 'ok');
+
+  if (alertItems.length === 0) {
+    showToast('Nenhum item precisa de reposição agora.');
+    return;
+  }
+
+  document.getElementById('alertText').textContent = buildAlertText(alertItems);
+  document.getElementById('copiedHint').style.display = 'none';
+  updateShareLinks();
+  openModal('modalAlerta');
+}
+
+document.getElementById('btnAvisar').addEventListener('click', () => openAlerta(null));
+
+document.getElementById('btnCopiar').addEventListener('click', () => {
+  navigator.clipboard.writeText(buildAlertText(alertItems)).then(() => {
+    document.getElementById('copiedHint').style.display = 'inline';
+    setTimeout(() => { document.getElementById('copiedHint').style.display = 'none'; }, 2000);
+    showToast('Texto copiado!');
+  });
+});
+
+function updateShareLinks() {
+  const txt  = encodeURIComponent(buildAlertText(alertItems));
+  const sub  = encodeURIComponent('⚠️ Reposição de estoque necessária');
+  const body = encodeURIComponent(buildAlertText(alertItems));
+  document.getElementById('btnWA').href   = `https://wa.me/?text=${txt}`;
+  document.getElementById('btnMail').href = `mailto:?subject=${sub}&body=${body}`;
+}
+
+// ── CADASTRO ─────────────────────────────────────────────────────────
+document.getElementById('btnNovoItem').addEventListener('click', () => {
+  ['fNome','fQty','fMin'].forEach(id => document.getElementById(id).value = '');
+  ['errNome','errQty','errMin'].forEach(id => document.getElementById(id).style.display = 'none');
+  openModal('modalNovo');
+  setTimeout(() => document.getElementById('fNome').focus(), 100);
+});
+
+document.getElementById('btnSalvar').addEventListener('click', salvarItem);
+
+function salvarItem() {
+  const nome = document.getElementById('fNome').value.trim();
+  const qty  = parseInt(document.getElementById('fQty').value);
+  const min  = parseInt(document.getElementById('fMin').value);
+
+  let valid = true;
+  if (!nome) { showErr('errNome', true); valid = false; } else showErr('errNome', false);
+  if (isNaN(qty) || qty < 0) { showErr('errQty', true); valid = false; } else showErr('errQty', false);
+  if (isNaN(min) || min < 0) { showErr('errMin', true); valid = false; } else showErr('errMin', false);
+  if (!valid) return;
+
+  const nextId = items.length ? Math.max(...items.map(i => i.id)) + 1 : 1;
+  items.push({ id: nextId, nome, qty, min });
+  saveData(items);
+  render();
+  closeModal('modalNovo');
+  showToast(`${nome} cadastrado com sucesso.`);
+}
+
+function showErr(id, show) {
+  document.getElementById(id).style.display = show ? 'block' : 'none';
+}
+
+// ── BUSCA ─────────────────────────────────────────────────────────────
+document.getElementById('searchInput').addEventListener('input', e => {
+  searchQ = e.target.value;
+  render();
+});
+
+// ── MODAIS ────────────────────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('[data-close]').forEach(btn => {
+  btn.addEventListener('click', () => closeModal(btn.dataset.close));
+});
+document.querySelectorAll('.modal-backdrop').forEach(bd => {
+  bd.addEventListener('click', e => { if (e.target === bd) closeModal(bd.id); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-backdrop.open').forEach(m => closeModal(m.id));
+  }
+  if (e.key === 'Enter' && document.getElementById('modalNovo').classList.contains('open')) {
+    salvarItem();
+  }
+});
+
+// ── TOAST ─────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── EDITAR / EXCLUIR ──────────────────────────────────────────────────
+function openEditar(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  document.getElementById('eId').value   = id;
+  document.getElementById('eNome').value = item.nome;
+  document.getElementById('eQty').value  = item.qty;
+  document.getElementById('eMin').value  = item.min;
+  ['eErrNome','eErrQty','eErrMin'].forEach(e => document.getElementById(e).style.display = 'none');
+  setDeleteMode(false);
+  openModal('modalEditar');
+  setTimeout(() => document.getElementById('eNome').focus(), 100);
+}
+
+document.getElementById('btnSalvarEdicao').addEventListener('click', () => {
+  const id   = parseInt(document.getElementById('eId').value);
+  const nome = document.getElementById('eNome').value.trim();
+  const qty  = parseInt(document.getElementById('eQty').value);
+  const min  = parseInt(document.getElementById('eMin').value);
+
+  let valid = true;
+  if (!nome)              { document.getElementById('eErrNome').style.display='block'; valid=false; }
+  else                      document.getElementById('eErrNome').style.display='none';
+  if (isNaN(qty)||qty<0)  { document.getElementById('eErrQty').style.display='block'; valid=false; }
+  else                      document.getElementById('eErrQty').style.display='none';
+  if (isNaN(min)||min<0)  { document.getElementById('eErrMin').style.display='block'; valid=false; }
+  else                      document.getElementById('eErrMin').style.display='none';
+  if (!valid) return;
+
+  const item = items.find(i => i.id === id);
+  item.nome = nome; item.qty = qty; item.min = min;
+  saveData(items);
+  render();
+  closeModal('modalEditar');
+  showToast(`${nome} atualizado.`);
+});
+
+function setDeleteMode(confirming) {
+  document.getElementById('footerNormal').style.display  = confirming ? 'none'  : 'flex';
+  document.getElementById('footerConfirm').style.display = confirming ? 'block' : 'none';
+}
+
+document.getElementById('btnExcluir').addEventListener('click', () => setDeleteMode(true));
+document.getElementById('btnCancelarExclusao').addEventListener('click', () => setDeleteMode(false));
+
+document.getElementById('btnConfirmarExclusao').addEventListener('click', () => {
+  const id   = parseInt(document.getElementById('eId').value);
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  items = items.filter(i => i.id !== id);
+  saveData(items);
+  render();
+  closeModal('modalEditar');
+  showToast(`${item.nome} excluído.`);
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
