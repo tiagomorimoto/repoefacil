@@ -766,11 +766,20 @@ document.getElementById('btnCopiar').addEventListener('click', () => {
 
 function updateShareLinks() {
   const txt  = encodeURIComponent(buildAlertText(alertItems));
+  document.getElementById('btnWA').href = `https://wa.me/?text=${txt}`;
+}
+
+document.getElementById('btnMail').addEventListener('click', (e) => {
+  e.preventDefault();
   const sub  = encodeURIComponent('⚠️ Reposição de estoque necessária');
   const body = encodeURIComponent(buildAlertText(alertItems));
-  document.getElementById('btnWA').href   = `https://wa.me/?text=${txt}`;
-  document.getElementById('btnMail').href = `mailto:?subject=${sub}&body=${body}`;
-}
+  const link = document.createElement('a');
+  link.href = `mailto:?subject=${sub}&body=${body}`;
+  link.target = '_blank';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+});
 
 // ── CADASTRO ─────────────────────────────────────────────────────────
 document.getElementById('btnNovoItem').addEventListener('click', () => {
